@@ -21,7 +21,9 @@ if (!existsSync(cfg.googleTokenFile)) {
 const db = openDb(cfg.dbFile);
 const drive = createDrive({ authClient: googleAuth(cfg), db, folderName: cfg.folderName });
 const ai = cfg.ai ? createAi({ model: cfg.aiModel }) : null;
-const { server, work } = createApp({ cfg, db, handle: createBot({ db, drive, ai }), whatsapp: createWhatsApp(cfg) });
+const whatsapp = createWhatsApp(cfg);
+const handle = createBot({ db, drive, ai, download: whatsapp.download });
+const { server, work } = createApp({ cfg, db, handle, whatsapp });
 
 server.on('error', (e) => {
   console.error(e.code === 'EADDRINUSE' ? `Cổng ${cfg.port} đang được dùng. Đổi PORT trong .env.` : e.message);

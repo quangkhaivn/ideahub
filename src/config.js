@@ -30,6 +30,7 @@ export function loadConfig() {
     ai: (e.AI || 'tat').trim().toLowerCase() === 'bat',
     aiModel: e.AI_MODEL || 'claude-opus-5-6',
     port: Number(e.PORT || 3000),
+    mediaDir: path.join(dataDir, 'media'),
     dbFile: path.join(dataDir, 'kho-y.db'),
     googleTokenFile: path.join(dataDir, 'google-token.json'),
   };

@@ -1,10 +1,12 @@
 import { fold, vnDate } from './text.js';
+import { MEDIA_TYPES, cleanMime, extension, mediaLabel, mediaTitle, removeFile } from './media.js';
 
 const MIN = '0000';
 const MAX = '9999';
 
 export const HELP = `*Kho Ý*
-Nhắn bất cứ điều gì để lưu lại.
+Nhắn bất cứ điều gì để lưu lại, kể cả ảnh, giọng nói, video và tệp.
+Nên thêm chú thích cho ảnh và tệp để dễ tìm lại.
 
 *tìm:* khách cũ (hoặc *?* khách cũ): tìm lại ghi chú
 *gần đây*: 10 ghi chú mới nhất
@@ -39,13 +41,14 @@ function dayStart(date, addDays = 0) {
 
 const line = (n) => `- ${n.title} (${vnDate(n.created_at)})${n.drive_link ? `\n  ${n.drive_link}` : ''}`;
 
-export function createBot({ db, drive, ai, log = console.error }) {
+export function createBot({ db, drive, ai, download, log = console.error }) {
   async function trySync() {
     try { await drive.sync(); return true; } catch (e) { log('Chưa đồng bộ được Drive:', e.message); return false; }
   }
 
-  async function save(msg, text, read) {
+  async function save(msg, text, read, file) {
     const basic = simpleRead(text);
+    if (file && !text) basic.title = mediaTitle(msg);
     const info = read
       ? {
         title: read.title.trim() || basic.title, summary: read.summary, kind: read.kind,
@@ -53,12 +56,12 @@ export function createBot({ db, drive, ai, log = console.error }) {
         tags: [...new Set([...basic.tags, ...read.tags.map((t) => t.replace(/^#/, '').trim().replace(/\s+/g, '-')).filter(Boolean)])],
       }
       : basic;
-    const saved = db.addNote({ sourceId: msg.id, createdAt: msg.at, content: text, ...info });
+    const saved = db.addNote({ sourceId: msg.id, createdAt: msg.at, content: text, ...info, file });
     await trySync();
     const n = db.note(saved.id);
     const where = n.drive_link || 'Đã giữ trên máy. Sẽ tự đưa lên Drive khi kết nối lại.';
     const tags = n.tags ? '\n' + n.tags.split(' ').map((t) => '#' + t).join(' ') : '';
-    return `Đã lưu: *${n.title}*\n${n.area} · ${n.kind}${tags}\n${where}`;
+    return `Đã lưu${file ? ' ' + mediaLabel(msg).toLowerCase() : ''}: *${n.title}*\n${n.area} · ${n.kind}${tags}\n${where}`;
   }
 
   async function find(question, read) {
@@ -81,8 +84,26 @@ export function createBot({ db, drive, ai, log = console.error }) {
     return `Tìm thấy:\n${hits.slice(0, 10).map(line).join('\n')}`;
   }
 
+  async function saveMedia(msg) {
+    const text = msg.text.normalize('NFC').trim();
+    let file;
+    try {
+      file = { path: await download(msg), mime: cleanMime(msg.media.mime), ext: extension(msg.media) };
+    } catch (e) {
+      log('Không tải được tệp từ WhatsApp:', e.message);
+      return `Chưa lưu được ${mediaLabel(msg).toLowerCase()} này vì không tải về được. Bạn gửi lại giúp nhé.`;
+    }
+    let read = null;
+    if (ai && text) {
+      try { read = await ai.read(text, msg.at); } catch (e) { log('AI chưa xếp loại được:', e.message); }
+    }
+    return save(msg, text, read?.intent === 'luu' ? read : null, file);
+  }
+
   return async function handle(msg) {
-    if (msg.type !== 'text') return 'Bản này mới lưu được tin nhắn chữ. Ảnh, giọng nói và file chưa được lưu.';
+    if (msg.type === 'reaction') return null;
+    if (MEDIA_TYPES.includes(msg.type) && msg.media) return saveMedia(msg);
+    if (msg.type !== 'text') return 'Loại tin này chưa được lưu. Bạn có thể gửi chữ, ảnh, giọng nói, video hoặc tệp.';
     const text = msg.text.normalize('NFC').trim();
     if (!text) return null;
     const cmd = fold(text).replace(/[.!]+$/, '');
@@ -96,7 +117,10 @@ export function createBot({ db, drive, ai, log = console.error }) {
       const [last] = db.recent(MIN, MAX, 1);
       if (!last) return 'Không có ghi chú nào để xóa.';
       db.deleteNote(last.id);
-      const ok = await trySync();
+      await trySync();
+      const state = db.note(last.id).drive_state;
+      if (state === 'trashed' && last.file_path) await removeFile(last.file_path);
+      const ok = state === 'trashed';
       return `Đã xóa: *${last.title}*\n${ok ? 'File trên Drive đã vào Thùng rác.' : 'File trên Drive sẽ được bỏ vào Thùng rác khi kết nối lại.'}`;
     }
 

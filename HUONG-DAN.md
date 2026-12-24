@@ -1,6 +1,6 @@
 # Kho Ý: hướng dẫn cài đặt
 
-Nhắn ý tưởng, kiến thức qua WhatsApp. Mỗi tin thành một file Google Docs trong thư mục **Kho Ý** trên Drive của bạn, chia theo *Công việc* và *Cuộc sống*.
+Nhắn ý tưởng, kiến thức qua WhatsApp. Tin chữ thành file Google Docs; ảnh, giọng nói, video và tệp được giữ nguyên bản gốc. Tất cả nằm trong thư mục **Kho Ý** trên Drive của bạn, chia theo *Công việc* và *Cuộc sống*.
 
 Các lệnh dưới đây chạy trong thư mục `kho-y`. Tên nút trên trang Meta và Google có thể thay đổi đôi chút.
 
@@ -83,6 +83,7 @@ Giờ hãy nhắn cho số thử nghiệm: `Ý tưởng: tặng gói vệ sinh m
 | Nhắn | Kết quả |
 |---|---|
 | Bất cứ điều gì | Lưu thành ghi chú |
+| Ảnh, giọng nói, video, tệp | Lưu bản gốc lên Drive, kèm chú thích nếu có |
 | `tìm: khách cũ` hoặc `? khách cũ` | Tìm lại, gõ không dấu cũng được |
 | `gần đây` | 10 ghi chú mới nhất |
 | `xóa` | Bỏ ghi chú mới nhất (file Drive vào Thùng rác) |
@@ -109,4 +110,6 @@ Khi bật, nội dung tin nhắn được gửi tới Anthropic. Model mặc đ�
 - **Quy định AI của Meta:** cấm dùng nền tảng để cung cấp AI khi AI là chức năng chính; không áp dụng khi AI chỉ là phần phụ. Meta toàn quyền quyết định. Phần mềm này lấy lưu trữ làm chính, nhưng không ai bảo đảm được cách Meta đánh giá. Tắt AI là cách an toàn nhất.
 - **Dữ liệu để tìm kiếm** nằm ở `data/kho-y.db` trên máy. Sửa file trên Drive không làm thay đổi kết quả tìm kiếm. Hãy sao lưu thư mục `data`, và đừng chia sẻ nó vì có chứa quyền truy cập Drive.
 - **Máy tắt** thì bot không trả lời. Meta gửi lại tin trong tối đa 7 ngày, miễn là địa chỉ webhook không đổi.
-- Chưa hỗ trợ ảnh, giọng nói, file và Zalo.
+- **Tìm ảnh, giọng nói, tệp:** bot chỉ tìm theo chú thích và tên tệp, chưa đọc chữ trong ảnh và chưa chuyển giọng nói thành chữ. Hãy thêm chú thích, ví dụ gửi ảnh kèm dòng `mẫu bảng hiệu #congviec`. Gửi nhiều ảnh một lần thì mỗi ảnh là một ghi chú riêng.
+- **Tệp trên máy:** tệp chỉ nằm tạm trong `data/media` và được xóa sau khi lên Drive thành công.
+- Chưa hỗ trợ Zalo, nhãn dán, vị trí và danh bạ.
